@@ -111,6 +111,10 @@ h1, h2, h3, h4, p { margin-top: 0; }
 .external-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; align-items: center; }
 .external-links > span { color: #929b93; font-size: 9px; font-weight: 700; letter-spacing: .08em; margin-right: 4px; }
 .external-links a { color: var(--green); background: #edf3ed; padding: 6px 8px; border-radius: 6px; font-size: 10px; text-decoration: none; max-width: 300px; overflow-wrap: anywhere; }
+.thread-details { margin-top: 24px; }
+.thread-details > summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: #59655d; font-size: 11px; font-weight: 700; cursor: pointer; }
+.thread-details > summary span:last-child { color: var(--green); font-weight: 600; }
+.thread-details > summary::-webkit-details-marker { display: none; }
 .rounds-heading { align-items: end; margin: 27px 0 13px; }
 .rounds-heading h3 { font-size: 17px; }
 .empty-rounds { border: 1px dashed #d5d8d0; border-radius: 9px; padding: 20px; text-align: center; color: var(--muted); font-size: 11px; }
@@ -141,7 +145,14 @@ textarea { resize: vertical; line-height: 1.55; }
 .analysis-compose label input, .prompt-details label input { display: block; margin-top: 6px; }
 .prompt-editor { display: block; width: 100%; min-height: 240px; margin-top: 7px; font: 10px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; background: #fafaf7; white-space: pre-wrap; }
 .analysis-actions { gap: 20px; color: var(--muted); font-size: 10px; }
+.analysis-progress { display: grid; gap: 9px; padding: 16px; border: 1px solid #cfe0d1; border-radius: 10px; background: #f0f6f0; color: #315742; font-size: 11px; }
+.analysis-progress span { color: #65796b; }
+.progress-track { height: 7px; background: #d7e8da; border-radius: 999px; overflow: hidden; }
+.progress-indicator { width: 35%; height: 100%; background: var(--green); border-radius: inherit; animation: analysis-progress 1.5s ease-in-out infinite alternate; }
+@keyframes analysis-progress { from { transform: translateX(0); } to { transform: translateX(185%); } }
+@media (prefers-reduced-motion: reduce) { .progress-indicator { animation: none; width: 100%; } }
 .inline-warning { border: 1px solid #ead7b2; background: #fbf5e8; color: #84622b; padding: 10px 12px; border-radius: 8px; font-size: 11px; margin-bottom: 13px; }
+.inline-error { border: 1px solid #ecd1ce; background: #fbefed; color: #98483f; padding: 10px 12px; border-radius: 8px; font-size: 11px; margin: 12px 0; overflow-wrap: anywhere; }
 .close-button { font-size: 23px; color: #7a847d; }
 .analysis-tabs { justify-content: flex-start; flex-wrap: wrap; gap: 7px; padding-bottom: 15px; border-bottom: 1px solid #eeede7; }
 .analysis-tab { display: grid; text-align: left; gap: 4px; border: 1px solid var(--line); background: #fff; padding: 9px 11px; border-radius: 8px; }
@@ -161,6 +172,7 @@ textarea { resize: vertical; line-height: 1.55; }
 .evidence-badge.interpretive { color: #896326; background: #f8f0df; }
 .confidence { margin-left: auto; }
 .annotation-card blockquote { border-left: 2px solid #d7b873; padding-left: 12px; margin: 12px 0 9px; color: #424b45; font: italic 500 15px/1.55 Georgia, serif; }
+.annotation-card mark { background: #f9edc8; color: inherit; padding: 1px 3px; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .annotation-technique { font-size: 10px; margin-bottom: 6px; }
 .annotation-technique span { color: var(--muted); }
 .annotation-card > p, .annotation-card details p { color: #69736c; font-size: 10px; line-height: 1.65; margin: 0; }

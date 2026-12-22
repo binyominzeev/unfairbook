@@ -84,8 +84,18 @@ function App() {
     setConversation(null);
     setAnalysisId('');
     setAnalysis(null);
+    setAnalysisOpen(false);
+    setAnalysisPrompt('');
     if (conversationId) {
-      void run(() => refreshConversation(conversationId));
+      void run(async () => {
+        const [detail, summaries] = await Promise.all([
+          api<Conversation>(`/conversations/${conversationId}`),
+          api<ConversationSummary[]>(`/people/${personId}/conversations`)
+        ]);
+        setConversation(detail);
+        setConversations(summaries);
+        setAnalysisId(detail.analyses[0]?.id || '');
+      });
     }
   }, [conversationId]);
 
@@ -150,9 +160,8 @@ function App() {
 
   const startAnalysis = () => {
     if (!conversation) return;
-    setAnalysis(null);
-    setAnalysisId('');
     setAnalysisModel(settings?.model || '');
+    setAnalysisPrompt('');
     setAnalysisOpen(true);
     void run(async () => {
       const result = await api<{ prompt: string }>(`/conversations/${conversation.id}/prompt`);
@@ -226,6 +235,7 @@ function App() {
               <button
                 key={person.id}
                 className={`person-nav ${personId === person.id ? 'selected' : ''}`}
+                disabled={busy}
                 onClick={() => setPersonId(person.id)}
               >
                 <span className="avatar">{person.name.trim().charAt(0).toUpperCase()}</span>
@@ -289,6 +299,7 @@ function App() {
                         <button
                           key={item.id}
                           className={`conversation-card ${conversationId === item.id ? 'active' : ''}`}
+                          disabled={busy}
                           onClick={() => setConversationId(item.id)}
                         >
                           <span className="card-icon">↗</span>
@@ -310,6 +321,7 @@ function App() {
 
                 {conversation && (
                   <ConversationWorkspace
+                    key={conversation.id}
                     conversation={conversation}
                     people={people}
                     analysis={analysis}
@@ -319,6 +331,7 @@ function App() {
                     analysisModel={analysisModel}
                     settings={settings}
                     busy={busy}
+                    error={error}
                     setAnalysisOpen={setAnalysisOpen}
                     setAnalysisPrompt={setAnalysisPrompt}
                     setAnalysisModel={setAnalysisModel}
@@ -370,6 +383,7 @@ function ConversationWorkspace(props: {
   analysisModel: string;
   settings: Settings | null;
   busy: boolean;
+  error: string;
   setAnalysisOpen: (open: boolean) => void;
   setAnalysisPrompt: (prompt: string) => void;
   setAnalysisModel: (model: string) => void;
@@ -381,6 +395,10 @@ function ConversationWorkspace(props: {
 }) {
   const { conversation, analysis, analysisOpen, analysisPrompt, analysisModel } = props;
   const [copied, setCopied] = useState(false);
+  const [threadOpen, setThreadOpen] = useState(true);
+  useEffect(() => {
+    if (analysis) setThreadOpen(false);
+  }, [analysis?.id]);
   const additionalParticipants = new Set(
     conversation.rounds
       .map((round) => round.speakerName)
@@ -418,8 +436,8 @@ function ConversationWorkspace(props: {
           <p>Főszereplő: {conversation.personName} <span>·</span> {additionalParticipants} további résztvevő</p>
         </div>
         <div className="heading-actions">
-          <button className="quiet-button danger-text" onClick={props.onDelete}>Beszélgetés törlése</button>
-          <button className="primary-button small" onClick={props.onStartAnalysis}>✳ Elemzés indítása</button>
+          <button className="quiet-button danger-text" disabled={props.busy} onClick={props.onDelete}>Beszélgetés törlése</button>
+          <button className="primary-button small" disabled={props.busy} onClick={props.onStartAnalysis}>✳ Elemzés indítása</button>
         </div>
       </div>
 
@@ -439,35 +457,34 @@ function ConversationWorkspace(props: {
         </div>
       )}
 
-      <div className="rounds-heading">
-        <div><span className="eyebrow">IDŐRENDI THREAD</span><h3>Thread-elemek <span className="count">{conversation.rounds.length}</span></h3></div>
-        <button className="quiet-button" onClick={() => void addRound(conversation.id, conversation.personId, props.onRefresh)}>＋ Elem hozzáadása</button>
-      </div>
-      {!conversation.rounds.length && (
-        <div className="empty-rounds">Még nincs thread-elem. Adj hozzá egy bejegyzést, majd válaszd ki, ki mondta.</div>
+      {props.busy && (
+        <div className="analysis-progress" role="status" aria-live="polite">
+          <strong>Az AI-elemzés folyamatban van</strong>
+          <div className="progress-track" role="progressbar" aria-label="Az elemzés folyamatban van">
+            <div className="progress-indicator" />
+          </div>
+          <span>A szolgáltató válaszára várunk; a hátralévő idő nem ismert.</span>
+        </div>
       )}
-      <div className="round-list">
-        {conversation.rounds.map((round) => (
-          <RoundEditor
-            key={round.id}
-            round={round}
-            people={props.people}
-            onRefresh={props.onRefresh}
-          />
-        ))}
-      </div>
 
       {analysisOpen && (
         <section className="analysis-compose panel">
           <div className="section-title">
             <div><span className="eyebrow">ÚJ FUTTATÁS</span><h3>Elemzési prompt</h3></div>
-            <button className="icon-button close-button" onClick={() => props.setAnalysisOpen(false)} aria-label="Bezárás">×</button>
+            <button className="icon-button close-button" disabled={props.busy} onClick={() => {
+              if (analysis) {
+                props.setAnalysisPrompt(analysis.prompt);
+                props.setAnalysisModel(analysis.model);
+              }
+              props.setAnalysisOpen(false);
+            }} aria-label="Bezárás">×</button>
           </div>
           {!props.settings?.apiKeyConfigured && (
             <div className="inline-warning">Az elemzés előtt állítsd be az AI-szolgáltatót és az API-kulcsot a Beállításokban.</div>
           )}
-          <label>Modellazonosító<input value={analysisModel} onChange={(event) => props.setAnalysisModel(event.target.value)} placeholder="pl. gpt-4o-mini" /></label>
-          <label>Teljes, önálló prompt<textarea className="prompt-editor" value={analysisPrompt} onChange={(event) => props.setAnalysisPrompt(event.target.value)} /></label>
+          {props.error && <div className="inline-error" role="alert">{props.error}</div>}
+          <label>Modellazonosító<input disabled={props.busy} value={analysisModel} onChange={(event) => props.setAnalysisModel(event.target.value)} placeholder="pl. gpt-4o-mini" /></label>
+          <label>Teljes, önálló prompt<textarea className="prompt-editor" disabled={props.busy} value={analysisPrompt} onChange={(event) => props.setAnalysisPrompt(event.target.value)} /></label>
           <div className="analysis-actions">
             <span>A prompt a beszélgetést és a kiegyensúlyozott elemzési utasításokat is tartalmazza.</span>
             <button className="primary-button" disabled={props.busy || !props.settings?.apiKeyConfigured || !analysisPrompt} onClick={() => void props.onSubmitAnalysis(analysisPrompt, analysisModel)}>
@@ -477,10 +494,10 @@ function ConversationWorkspace(props: {
         </section>
       )}
 
-      {conversation.analyses.length > 0 && (
+      {conversation.analyses.length > 0 && !analysisOpen && (
         <section className="analysis-history panel">
           <div className="section-title">
-            <div><span className="eyebrow">VISSZAKERESHETŐ FUTÁSOK</span><h3>Elemzési előzmények</h3></div>
+            <div><span className="eyebrow">AI ÁLTAL GENERÁLT ELEMZÉS</span><h3>Kiemelések és elemzési előzmények</h3></div>
           </div>
           <div className="analysis-tabs">
             {conversation.analyses.map((item) => (
@@ -493,6 +510,7 @@ function ConversationWorkspace(props: {
               </button>
             ))}
           </div>
+          {props.error && <div className="inline-error" role="alert">{props.error}</div>}
           {analysis && <AnalysisView
             analysis={analysis}
             prompt={analysisPrompt}
@@ -506,6 +524,30 @@ function ConversationWorkspace(props: {
           />}
         </section>
       )}
+
+      <details className="thread-details" open={threadOpen} onToggle={(event) => setThreadOpen(event.currentTarget.open)}>
+        <summary>
+          <span>IDŐRENDI THREAD · {conversation.rounds.length} elem</span>
+          <span>{threadOpen ? 'Összecsukás' : 'Teljes thread megnyitása'}</span>
+        </summary>
+        <div className="rounds-heading">
+          <div><h3>Thread-elemek <span className="count">{conversation.rounds.length}</span></h3></div>
+          <button className="quiet-button" onClick={() => void addRound(conversation.id, conversation.personId, props.onRefresh)}>＋ Elem hozzáadása</button>
+        </div>
+        {!conversation.rounds.length && (
+          <div className="empty-rounds">Még nincs thread-elem. Adj hozzá egy bejegyzést, majd válaszd ki, ki mondta.</div>
+        )}
+        <div className="round-list">
+          {conversation.rounds.map((round) => (
+            <RoundEditor
+              key={round.id}
+              round={round}
+              people={props.people}
+              onRefresh={props.onRefresh}
+            />
+          ))}
+        </div>
+      </details>
     </section>
   );
 }
@@ -626,11 +668,11 @@ function AnalysisView(props: {
           <p>{analysis.uncertainty}</p>
         </div>
       </div>
-      <details className="prompt-details" open>
+      <details className="prompt-details">
         <summary>Prompt szerkesztése és exportálása</summary>
         <p className="prompt-helper">Ez a teljes, önálló prompt bármely külső AI-ban is használható. A szerkesztés nem módosítja a mentett futás előzményeit.</p>
-        <label>Modellazonosító<input value={props.model} onChange={(event) => props.onModelChange(event.target.value)} /></label>
-        <label>Prompt<textarea className="prompt-editor" value={props.prompt} onChange={(event) => props.onPromptChange(event.target.value)} /></label>
+        <label>Modellazonosító<input disabled={props.busy} value={props.model} onChange={(event) => props.onModelChange(event.target.value)} /></label>
+        <label>Prompt<textarea className="prompt-editor" disabled={props.busy} value={props.prompt} onChange={(event) => props.onPromptChange(event.target.value)} /></label>
         <div className="prompt-buttons">
           <button className="quiet-button" onClick={() => void props.onCopy()}>{props.copied ? 'Másolva ✓' : 'Másolás'}</button>
           <button className="primary-button small" disabled={props.busy || !props.prompt.trim()} onClick={props.onRerun}>
@@ -650,16 +692,16 @@ function AnnotationCard(props: { annotation: Annotation }) {
         <span className={`evidence-badge ${annotation.evidence}`}>
           {annotation.evidence === 'clear' ? 'Alátámasztott probléma' : 'Vitatott értelmezés'}
         </span>
-        <span>{annotation.roundNumber}. forduló</span>
+        <span>{annotation.roundNumber}. thread-elem</span>
         <span className="confidence">Bizonyosság: {confidenceLabel(annotation.confidence)}</span>
       </div>
-      <blockquote>„{annotation.quote}”</blockquote>
+      <blockquote>„<mark>{annotation.quote}</mark>”</blockquote>
       <div className="annotation-technique">
         <strong>{annotation.technique}</strong>
         <span>— {annotation.speakerName}</span>
       </div>
       <p>{annotation.rationale}</p>
-      <details><summary>Részletes magyarázat</summary><p>{annotation.explanation}</p></details>
+      <details><summary>Értékelés kibontása</summary><p>{annotation.explanation}</p></details>
     </article>
   );
 }

@@ -11,6 +11,8 @@
 
 Egy beszélgetés a főszereplő adatlapja alatt található, de minden thread-elem bármelyik felvitt személyhez rendelhető. Az annotációk egyedi üzenethez kötődnek, idézetük ellenőrződik az eredeti szöveggel szemben. Az alkalmazás induláskor a korábbi, kétoldalú fordulókat külön thread-elemekre migrálja, és megőrzi a régi elemzéseket. A prompt a bizonyítható probléma és a vitatható értelmezés elkülönítését, azonos mércét minden résztvevőnek, a bizonytalanság jelzését, valamint az elemzés saját kritikáját kéri.
 
+Az elemzés futása alatt határozatlan folyamatjelző látható, mert a szolgáltatók nem közölnek megbízható előrehaladást. Az eredmény a kiemelt idézeteket és kibontható értékeléseket helyezi előtérbe; a teljes thread és a mentett prompt továbbra is megnyitható. A modell kérésében a hőmérséklet nincs megadva, így az adott modell alapértéke érvényesül.
+
 ## Fejlesztői indítás
 
 Szükséges: Node.js 22+ és npm.

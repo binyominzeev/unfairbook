@@ -104,7 +104,13 @@ test('legacy migration, multi-participant thread and model-specific analysis his
       const input = JSON.parse(Buffer.concat(chunks).toString()) as {
         model: string;
         messages: Array<{ content: string }>;
+        temperature?: number;
       };
+      if ('temperature' in input) {
+        response.writeHead(400, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify({ error: { message: 'temperature is unsupported' } }));
+        return;
+      }
       received.push({ model: input.model, prompt: input.messages[0].content });
       const result = {
         summary: `Összegzés ${input.model}`,

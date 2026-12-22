@@ -103,8 +103,7 @@ export async function requestAnalysis(
     },
     body: JSON.stringify({
       model,
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.2
+      messages: [{ role: 'user', content: prompt }]
     }),
     signal: AbortSignal.timeout(120_000)
   });
